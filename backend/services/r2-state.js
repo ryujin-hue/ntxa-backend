@@ -1,5 +1,8 @@
+const fs = require('fs');
+const path = require('path');
 const { S3Client, GetObjectCommand, PutObjectCommand } = require('@aws-sdk/client-s3');
 const backup = require('./backup');
+const paths = require('../utils/paths');
 
 const enabled = () => process.env.NTXA_STATE_BACKEND === 'r2';
 let client;
@@ -36,8 +39,14 @@ async function restore() {
   try {
     const result = await cfg.client.send(new GetObjectCommand({ Bucket: cfg.bucket, Key: cfg.key }));
     const archive = await bodyToBuffer(result.Body);
-    backup.stageRestore(archive);
-    backup.applyPendingRestore();
+    const tempFile = path.join(paths.storage, `.r2-restore-${process.pid}.zip`);
+    try {
+      fs.writeFileSync(tempFile, archive, { mode: 0o600 });
+      backup.stageRestore(tempFile);
+      backup.applyPendingRestore();
+    } finally {
+      fs.rmSync(tempFile, { force: true });
+    }
     console.log('[NTXA] Persistent state restored from Cloudflare R2.');
     return true;
   } catch (error) {
