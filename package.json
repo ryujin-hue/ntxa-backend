@@ -1,0 +1,26 @@
+{
+  "name": "ntxa-backend",
+  "version": "1.0.0",
+  "description": "NTXA backend - WhatsApp Bot platform (Baileys + Socket.IO + FFmpeg).",
+  "license": "MIT",
+  "author": "NTXA",
+  "repository": { "type": "git", "url": "https://github.com/ryujin-hue/ntxa-backend.git" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "start": "node scripts/run.js",
+    "dev": "node scripts/dev.js",
+    "test": "node --test --no-warnings \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "adm-zip": "^0.5.16",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "pino": "^9.5.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

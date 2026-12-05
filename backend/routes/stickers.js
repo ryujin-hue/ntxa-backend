@@ -1,0 +1,98 @@
+const fs = require('fs');
+const router = require('express').Router();
+const stickers = require('../services/stickers');
+const logger = require('../utils/logger');
+const { HttpError, wrap } = require('../utils/errors');
+const v = require('../utils/validate');
+const { stickerMedia } = require('../middleware/upload');
+
+/** Senarai stiker yang telah dijana. */
+router.get('/', wrap(async (req, res) => {
+  const botId = req.query.botId ? Number(req.query.botId) : null;
+  res.json(stickers.list(botId));
+}));
+
+/** Muat turun fail stiker (WebP). */
+router.get('/:id/file', wrap(async (req, res) => {
+  const row = stickers.get(v.id(req.params.id));
+  if (!row) throw new HttpError(404, 'Stiker tidak dijumpai');
+  const file = stickers.filePathOf(row.id, 'audio');
+  const target = file || stickers.filePathOf(row.id);
+  if (!target || !fs.existsSync(target)) throw new HttpError(404, 'Fail stiker tidak dijumpai');
+  res.setHeader('Content-Type', 'image/webp');
+  res.setHeader('Content-Disposition', 'inline; filename="stiker.webp"');
+  fs.createReadStream(target).pipe(res);
+}));
+
+/** Muat turun fail stiker ber-audio (MP4) untuk stiker sound. */
+router.get('/:id/audio', wrap(async (req, res) => {
+  const row = stickers.get(v.id(req.params.id));
+  if (!row) throw new HttpError(404, 'Stiker tidak dijumpai');
+  const file = stickers.filePathOf(row.id, 'audio');
+  if (!file || !fs.existsSync(file)) throw new HttpError(404, 'Fail audio tidak dijumpai');
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Content-Disposition', 'inline; filename="stiker.mp4"');
+  fs.createReadStream(file).pipe(res);
+}));
+
+/**
+ * Jana stiker baharu.
+ * sound: media (mp4/gif/webp) + audio (mp3/ogg/wav) -> WebP animasi + MP4 ber-audio
+ * image: media (png/jpeg/webp/gif) -> WebP statik
+ */
+router.post('/', stickerMedia, wrap(async (req, res) => {
+  const files = req.files || {};
+  const media = files.media && files.media[0];
+  const audio = files.audio && files.audio[0];
+  if (!media) throw new HttpError(400, 'Pilih fail media terlebih dahulu.');
+
+  const kind = v.oneOf(req.body.kind || (audio ? 'sound' : 'image'), ['sound', 'image'], 'Jenis stiker');
+  if (kind === 'sound' && !audio) throw new HttpError(400, 'Stiker audio memerlukan trek audio.');
+
+  const botId = req.body.botId ? Number(req.body.botId) : null;
+  if (botId !== null && !Number.isInteger(botId)) throw new HttpError(400, 'botId tidak valid');
+
+  if (!stickers.ffmpegAvailable()) {
+    throw new HttpError(503, 'FFmpeg tidak tersedia pada pelayan. Pasang FFmpeg untuk menjana stiker.');
+  }
+
+  let result;
+  try {
+    if (kind === 'sound') {
+      result = await stickers.fromSound(media.path, {
+        audio: audio.path,
+        botId,
+        packName: v.text(req.body.packName, { field: 'Pack Name', max: 60 }),
+        author: v.text(req.body.author, { field: 'Author', max: 60 }),
+      });
+    } else {
+      result = await stickers.fromImage(media.path, {
+        botId,
+        packName: v.text(req.body.packName, { field: 'Pack Name', max: 60 }),
+        author: v.text(req.body.author, { field: 'Author', max: 60 }),
+        cropMode: v.oneOf(req.body.cropMode || 'crop', stickers.CROP_MODES, 'Mod potong'),
+        quality: v.int(req.body.quality || 80, { field: 'Kualiti', min: 30, max: 100 }),
+        removeBg: v.bool(req.body.removeBg),
+      });
+    }
+  } catch (err) {
+    logger.log('system', 'error', 'Gagal menjana stiker: ' + err.message);
+    throw new HttpError(500, err.message);
+  } finally {
+    for (const f of [media, audio]) {
+      if (f) fs.rm(f.path, { force: true }, () => {});
+    }
+  }
+
+  const size = fs.statSync(result.out).size;
+  if (size > stickers.MAX_BYTES) {
+    fs.rm(result.out, { force: true }, () => {});
+    throw new HttpError(413, 'Stiker melebihi had 1.0 MB. Kualiti atau animasi perlu dikecilkan.');
+  }
+
+  const saved = stickers.save(result.meta, botId, result.out, size, result.audio || '');
+  logger.log('system', 'success', 'Stiker ' + kind + ' dijana: ' + stickers.formatBytes(size));
+  res.status(201).json(saved);
+}));
+
+module.exports = router;

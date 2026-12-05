@@ -1,0 +1,28 @@
+# dependencies & build
+node_modules/
+dist/
+
+# secrets & runtime data (JANGAN pernah di-commit)
+.env
+.env.*
+!.env.example
+storage/sessions/*
+storage/uploads/*
+storage/stickers/*
+storage/logs/*
+storage/restore-pending/
+storage/.backup-*
+storage/*.db
+storage/*.db-wal
+storage/*.db-shm
+!storage/sessions/.gitkeep
+!storage/uploads/.gitkeep
+!storage/logs/.gitkeep
+
+# misc
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+storage/custom/

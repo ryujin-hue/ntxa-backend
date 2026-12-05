@@ -1,0 +1,7 @@
+{
+  "name": "contoh-bot",
+  "version": "1.0.0",
+  "description": "Project contoh untuk mencoba fitur Upload Bot di NTXA (tanpa dependency).",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" }
+}
