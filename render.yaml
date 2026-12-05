@@ -19,3 +19,21 @@ services:
         value: 10000
       - key: NTXA_SUPERVISED
         value: 1
+      # Persistent state on Render Free -> Cloudflare R2.
+      # Fill the sync:false values in the Render dashboard (never commit secrets).
+      - key: NTXA_STATE_BACKEND
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PREFIX
+        value: ntxa
+      - key: NTXA_R2_SYNC_INTERVAL_MS
+        value: 300000
+      - key: NTXA_R2_MAX_SNAPSHOT_MB
+        value: 300
