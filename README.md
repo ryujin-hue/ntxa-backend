@@ -168,6 +168,8 @@ Set these environment variables in the Render service dashboard (never commit se
 - Optional: `R2_PREFIX=ntxa`
 - Optional: `NTXA_R2_SYNC_INTERVAL_MS=300000` (minimum 60000 ms)
 
+The service restores the latest archive before opening SQLite or auto-starting bots. Snapshots include the SQLite database, Baileys session folders, and generated sticker assets. Temporary upload files are intentionally excluded. The configured maximum snapshot size defaults to 300 MiB (`NTXA_R2_MAX_SNAPSHOT_MB`).
+
 The service restores the latest archive before opening SQLite or auto-starting bots,
 then periodically uploads a fresh archive. It also attempts a final snapshot during
 graceful shutdown. If R2 is enabled but credentials are incomplete, startup fails

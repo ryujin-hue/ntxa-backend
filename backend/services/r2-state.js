@@ -24,8 +24,7 @@ function getClient() {
     forcePathStyle: true,
     credentials: { accessKeyId, secretAccessKey },
   });
-  const prefix = (process.env.R2_PREFIX || 'ntxa').replace(/^\/+|\/+$/g, '');
-  return { client, bucket, key: prefix ? `${prefix}/latest.zip` : 'latest.zip' };
+  return { client, bucket, key: `${(process.env.R2_PREFIX || 'ntxa').replace(/^\\/+|\\/+$/g, '')}/latest.zip` };
 }
 
 async function bodyToBuffer(body) {
@@ -39,7 +38,12 @@ async function restore() {
   if (!cfg) return false;
   try {
     const result = await cfg.client.send(new GetObjectCommand({ Bucket: cfg.bucket, Key: cfg.key }));
+    if (!result.Body) throw new Error('R2 returned an empty snapshot body.');
+    const maxBytes = Math.max(1, Number(process.env.NTXA_R2_MAX_SNAPSHOT_MB) || 300) * 1024 * 1024;
+    if (Number(result.ContentLength) > maxBytes) throw new Error('R2 snapshot exceeds the configured size limit.');
+    fs.mkdirSync(paths.storage, { recursive: true });
     const archive = await bodyToBuffer(result.Body);
+    if (archive.length > maxBytes) throw new Error('R2 snapshot exceeds the configured size limit.');
     const tempFile = path.join(paths.storage, `.r2-restore-${process.pid}.zip`);
     try {
       fs.writeFileSync(tempFile, archive, { mode: 0o600 });
