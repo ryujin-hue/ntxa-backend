@@ -8,6 +8,7 @@ module.exports = {
   root,
   storage,
   sessions: path.join(storage, 'sessions'),
+  stickers: path.join(storage, 'stickers'),
   uploads: path.join(storage, 'uploads'),
   uploadsTmp: path.join(storage, 'uploads', '.tmp'),
   logs: path.join(storage, 'logs'),
