@@ -44,55 +44,61 @@ router.post('/', stickerMedia, wrap(async (req, res) => {
   const files = req.files || {};
   const media = files.media && files.media[0];
   const audio = files.audio && files.audio[0];
-  if (!media) throw new HttpError(400, 'Pilih fail media terlebih dahulu.');
 
-  const kind = v.oneOf(req.body.kind || (audio ? 'sound' : 'image'), ['sound', 'image'], 'Jenis stiker');
-  if (kind === 'sound' && !audio) throw new HttpError(400, 'Stiker audio memerlukan trek audio.');
-
-  const botId = req.body.botId ? Number(req.body.botId) : null;
-  if (botId !== null && !Number.isInteger(botId)) throw new HttpError(400, 'botId tidak valid');
-
-  if (!stickers.ffmpegAvailable()) {
-    throw new HttpError(503, 'FFmpeg tidak tersedia pada pelayan. Pasang FFmpeg untuk menjana stiker.');
-  }
-
-  let result;
   try {
-    if (kind === 'sound') {
-      result = await stickers.fromSound(media.path, {
-        audio: audio.path,
-        botId,
-        packName: v.text(req.body.packName, { field: 'Pack Name', max: 60 }),
-        author: v.text(req.body.author, { field: 'Author', max: 60 }),
-      });
-    } else {
-      result = await stickers.fromImage(media.path, {
-        botId,
-        packName: v.text(req.body.packName, { field: 'Pack Name', max: 60 }),
-        author: v.text(req.body.author, { field: 'Author', max: 60 }),
-        cropMode: v.oneOf(req.body.cropMode || 'crop', stickers.CROP_MODES, 'Mod potong'),
-        quality: v.int(req.body.quality || 80, { field: 'Kualiti', min: 30, max: 100 }),
-        removeBg: v.bool(req.body.removeBg),
-      });
+    if (!media) throw new HttpError(400, 'Pilih fail media terlebih dahulu.');
+
+    const kind = v.oneOf(req.body.kind || (audio ? 'sound' : 'image'), ['sound', 'image'], 'Jenis stiker');
+    if (kind === 'sound' && !audio) throw new HttpError(400, 'Stiker audio memerlukan trek audio.');
+
+    const botId = req.body.botId ? Number(req.body.botId) : null;
+    if (botId !== null && !Number.isInteger(botId)) throw new HttpError(400, 'botId tidak valid');
+
+    if (!stickers.ffmpegAvailable()) {
+      throw new HttpError(503, 'FFmpeg tidak tersedia pada pelayan. Pasang FFmpeg untuk menjana stiker.');
     }
-  } catch (err) {
-    logger.log('system', 'error', 'Gagal menjana stiker: ' + err.message);
-    throw new HttpError(500, err.message);
+
+    let result;
+    try {
+      if (kind === 'sound') {
+        result = await stickers.fromSound(media.path, {
+          audio: audio.path,
+          botId,
+          packName: v.text(req.body.packName, { field: 'Pack Name', max: 60 }),
+          author: v.text(req.body.author, { field: 'Author', max: 60 }),
+        });
+      } else {
+        result = await stickers.fromImage(media.path, {
+          botId,
+          packName: v.text(req.body.packName, { field: 'Pack Name', max: 60 }),
+          author: v.text(req.body.author, { field: 'Author', max: 60 }),
+          cropMode: v.oneOf(req.body.cropMode || 'crop', stickers.CROP_MODES, 'Mod potong'),
+          quality: v.int(req.body.quality || 80, { field: 'Kualiti', min: 30, max: 100 }),
+          removeBg: v.bool(req.body.removeBg),
+        });
+      }
+    } catch (err) {
+      logger.log('system', 'error', 'Gagal menjana stiker: ' + err.message);
+      throw new HttpError(500, err.message);
+    }
+
+    const size = fs.statSync(result.out).size;
+    if (size > stickers.MAX_BYTES) {
+      for (const output of [result.out, result.audio]) {
+        if (output) fs.rm(output, { force: true }, () => {});
+      }
+      throw new HttpError(413, 'Stiker melebihi had 1.0 MB. Kualiti atau animasi perlu dikecilkan.');
+    }
+
+    const saved = stickers.save(result.meta, botId, result.out, size, result.audio || '');
+    logger.log('system', 'success', 'Stiker ' + kind + ' dijana: ' + stickers.formatBytes(size));
+    res.status(201).json(saved);
   } finally {
-    for (const f of [media, audio]) {
-      if (f) fs.rm(f.path, { force: true }, () => {});
+    // Always remove uploaded temporary files, including validation and FFmpeg errors.
+    for (const uploaded of Object.values(files).flat()) {
+      if (uploaded && uploaded.path) fs.rm(uploaded.path, { force: true }, () => {});
     }
   }
-
-  const size = fs.statSync(result.out).size;
-  if (size > stickers.MAX_BYTES) {
-    fs.rm(result.out, { force: true }, () => {});
-    throw new HttpError(413, 'Stiker melebihi had 1.0 MB. Kualiti atau animasi perlu dikecilkan.');
-  }
-
-  const saved = stickers.save(result.meta, botId, result.out, size, result.audio || '');
-  logger.log('system', 'success', 'Stiker ' + kind + ' dijana: ' + stickers.formatBytes(size));
-  res.status(201).json(saved);
 }));
 
 module.exports = router;
