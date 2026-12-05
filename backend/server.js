@@ -66,7 +66,7 @@ async function boot() {
   async function shutdown(code = 0) {
     if (closing) return;
     closing = true;
-    console.log('\\n[NTXA] Menutup bot dan proses...');
+    console.log('\n[NTXA] Menutup bot dan proses...');
     const hard = setTimeout(() => process.exit(code), 15000);
     try {
       await Promise.all([manager.shutdown(), external.shutdown()]);
@@ -83,13 +83,13 @@ async function boot() {
   process.on('ntxa:restart', () => shutdown(75));
 
   server.on('error', (e) => {
-    if (e.code === 'EADDRINUSE') console.error(`\\n✖ Port ${port} sudah dipakai. Tutup aplikasi lain atau ubah PORT di file .env\\n`);
+    if (e.code === 'EADDRINUSE') console.error(`\n✖ Port ${port} sudah dipakai. Tutup aplikasi lain atau ubah PORT di file .env\n`);
     else console.error(e);
     process.exit(1);
   });
 
   server.listen(port, host, () => {
-    console.log(`\\n  NTXA berjalan → http://localhost:${port}\\n  Tekan Ctrl+C untuk berhenti.\\n`);
+    console.log(`\n  NTXA berjalan → http://localhost:${port}\n  Tekan Ctrl+C untuk berhenti.\n`);
     logger.log('system', 'success', `Server berjalan di http://localhost:${port}`);
     persistentState.start();
     manager.autoStart().catch((e) => logger.log('system', 'error', `Auto-start gagal: ${e.message}`));
