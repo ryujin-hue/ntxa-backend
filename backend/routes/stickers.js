@@ -50,7 +50,7 @@ router.post('/:id/send', wrap(async (req, res) => {
     ? destination
     : (destination.replace(/[^0-9]/g, '') + '@s.whatsapp.net');
 
-  if (!/^\\d{5,20}@s\\.whatsapp\\.net$/.test(jid) && !/^\\d{5,30}-\\d+@g\\.us$/.test(jid)) {
+  if (!/^\d{5,20}@s\.whatsapp\.net$/.test(jid) && !/^\d{5,30}-\d+@g\.us$/.test(jid)) {
     throw new HttpError(400, 'Masukkan nombor WhatsApp dengan kod negara atau JID grup yang sah.');
   }
   if (!manager.connected(botId)) throw new HttpError(409, 'Bot yang dipilih belum bersambung ke WhatsApp.');
