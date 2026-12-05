@@ -43,7 +43,6 @@ async function restore() {
     try {
       fs.writeFileSync(tempFile, archive, { mode: 0o600 });
       backup.stageRestore(tempFile);
-      backup.applyPendingRestore();
     } finally {
       fs.rmSync(tempFile, { force: true });
     }
