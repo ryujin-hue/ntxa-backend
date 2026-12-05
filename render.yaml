@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: ntxa-backend
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: apt-get update && apt-get install -y ffmpeg && npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: PORT
+        value: 10000
+      - key: HOST
+        value: 0.0.0.0
+      - key: NTXA_ALLOWED_ORIGINS
+        value: "*"
+      - key: NTXA_CODE_TIMEOUT_MS
+        value: 10000
+      - key: NTXA_SUPERVISED
+        value: 1
