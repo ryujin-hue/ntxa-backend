@@ -18,7 +18,7 @@ router.post('/', wrap(async (req, res) => {
   const body = req.body || {};
   const message = v.text(body.message, { field: 'Pesan', required: true, max: 1000 });
   const mode = v.oneOf(body.mode || 'broadcast', MODES, 'Mod penghantaran');
-  const botId = v.int(body.botId, { field: 'botId', min: 1 });
+  const botId = v.int(body.botId, { field: 'botId', min: 1, max: 10000000 });
 
   const requested = Array.isArray(body.groupIds) ? body.groupIds.map(String) : [];
   if (!requested.length) throw new HttpError(400, 'Pilih sekurang-kurangnya satu kumpulan.');
