@@ -24,7 +24,8 @@ function getClient() {
     forcePathStyle: true,
     credentials: { accessKeyId, secretAccessKey },
   });
-  return { client, bucket, key: `${(process.env.R2_PREFIX || 'ntxa').replace(/^\\/+|\\/+$/g, '')}/latest.zip` };
+  const prefix = (process.env.R2_PREFIX || 'ntxa').replace(/^\/+|\/+$/g, '');
+  return { client, bucket, key: prefix ? `${prefix}/latest.zip` : 'latest.zip' };
 }
 
 async function bodyToBuffer(body) {
