@@ -7,7 +7,7 @@ const { safeExtract } = require('../utils/zip');
 const { HttpError } = require('../utils/errors');
 const pkg = require('../../package.json');
 
-const SQLITE_HEADER = 'SQLite format 3\\0';
+const SQLITE_HEADER = 'SQLite format 3\0';
 const RESTORE_DIRS = ['sessions', 'stickers'];
 
 // VACUUM INTO produces a consistent SQLite snapshot, including committed WAL data.
