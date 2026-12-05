@@ -60,7 +60,7 @@ async function restore() {
 
 function save() {
   if (!enabled()) return Promise.resolve(false);
-  pending = pending.then(async () => {
+  pending = pending.catch(() => false).then(async () => {
     const cfg = getClient();
     const archive = backup.createBackup();
     await cfg.client.send(new PutObjectCommand({
