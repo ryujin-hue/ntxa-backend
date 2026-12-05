@@ -4,7 +4,10 @@
   "description": "NTXA backend - WhatsApp Bot platform (Baileys + Socket.IO + FFmpeg).",
   "license": "MIT",
   "author": "NTXA",
-  "repository": { "type": "git", "url": "https://github.com/ryujin-hue/ntxa-backend.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ryujin-hue/ntxa-backend.git"
+  },
   "engines": {
     "node": ">=22.13.0"
   },
@@ -21,6 +24,7 @@
     "multer": "^2.0.2",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.1",
+    "@aws-sdk/client-s3": "^3.900.0"
   }
 }

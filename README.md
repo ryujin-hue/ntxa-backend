@@ -149,3 +149,29 @@ storage/       ntxa.db, sessions/, stickers/, uploads/
 ## Lisensi
 
 MIT
+
+## Persistent storage on Render Free (Cloudflare R2)
+
+Render Free instances have ephemeral local storage. To preserve the SQLite database and
+Baileys session files across replacement/redeploy, configure an R2 bucket and enable
+remote snapshots. The snapshot archive contains sensitive WhatsApp authentication
+material: use a private bucket and a dedicated R2 API token with Object Read & Write
+access only for that bucket.
+
+Set these environment variables in the Render service dashboard (never commit secrets):
+
+- `NTXA_STATE_BACKEND=r2`
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET_NAME`
+- Optional: `R2_PREFIX=ntxa`
+- Optional: `NTXA_R2_SYNC_INTERVAL_MS=300000` (minimum 60000 ms)
+
+The service restores the latest archive before opening SQLite or auto-starting bots,
+then periodically uploads a fresh archive. It also attempts a final snapshot during
+graceful shutdown. If R2 is enabled but credentials are incomplete, startup fails
+rather than silently running without persistence. A hard termination can still lose
+changes since the previous snapshot. This does not protect against WhatsApp logging
+the device out, and it does not sync uploaded sticker/media files. Keep the R2 bucket
+private and monitor Cloudflare usage and any applicable charges.
